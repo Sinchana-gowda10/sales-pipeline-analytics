@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northwind Advisory - Sales Pipeline Dashboard</title>
+<meta name="description" content="Weekly sales pipeline analytics dashboard built from synthetic Salesforce-style CRM exports.">
+<script src="assets/plotly.min.js"></script>
+<style>
+.viz-root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666; --grid: #e7e7e7; --border: #e3e3e3;
+  --accent: #1f3a5f;
+  --r-NA: #257de0; --r-EMEA: #f47230; --r-APAC: #00b894; --r-LATAM: #f2a600;
+  --s1: #84b9f3; --s2: #519ced; --s3: #257de0; --s4: #1b64be; --s5: #0f4a96; --s6: #0e3d7e;
+  --seq0: #cce3fd; --seq1: #0e3d7e;
+  --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d; --good-text: #006c10;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c; --grid: #303030; --border: #2a2a2a;
+    --accent: #9dc8f7;
+    --r-NA: #338ced; --r-EMEA: #e76624; --r-APAC: #00a888; --r-LATAM: #d28e05;
+    --s1: #9dc8f7; --s2: #6aabf1; --s3: #338ced; --s4: #2370cd; --s5: #1757ac; --s6: #1757ac;
+    --seq0: #0e3d7e; --seq1: #9dc8f7; --good-text: #0aac23;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c; --grid: #303030; --border: #2a2a2a;
+  --accent: #9dc8f7;
+  --r-NA: #338ced; --r-EMEA: #e76624; --r-APAC: #00a888; --r-LATAM: #d28e05;
+  --s1: #9dc8f7; --s2: #6aabf1; --s3: #338ced; --s4: #2370cd; --s5: #1757ac; --s6: #1757ac;
+  --seq0: #0e3d7e; --seq1: #9dc8f7; --good-text: #0aac23;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+.viz-root { background: var(--page); color: var(--ink); min-height: 100vh; padding: 20px 28px 40px; }
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+h1 { font-size: 22px; margin: 0; color: var(--accent); }
+.sub { color: var(--ink2); font-size: 13px; margin-top: 4px; }
+.controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: transparent; color: var(--ink); padding: 7px 14px; font-size: 13px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--surface); font-weight: 600; }
+.theme { border: 1px solid var(--border); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 7px 10px; cursor: pointer; font-size: 13px; }
+.kpis { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile .lab { font-size: 12px; color: var(--ink2); }
+.tile .val { font-size: 24px; font-weight: 650; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+.tile .note { font-size: 11.5px; color: var(--ink2); }
+.flag { font-size: 11.5px; font-weight: 600; }
+.flag.bad { color: var(--critical); } .flag.ok { color: var(--good-text); }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1280px) { .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px 6px; min-width: 0; }
+.card h2 { font-size: 14.5px; margin: 0 0 2px; }
+.card .desc { font-size: 12px; color: var(--ink2); margin-bottom: 4px; }
+.chart { height: 320px; }
+.chart.tall { height: 560px; }
+.wide { grid-column: 1 / -1; }
+ol.ins { margin: 6px 0 10px; padding-left: 22px; font-size: 14px; line-height: 1.5; }
+ol.ins li { margin-bottom: 6px; }
+.tag { display: inline-block; font-size: 11px; border: 1px solid var(--border); border-radius: 10px; padding: 0 7px; margin-right: 6px; color: var(--ink2); }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); }
+th { color: var(--ink2); font-weight: 600; }
+td.num, th.num { text-align: right; }
+.status { font-weight: 600; }
+.status.PASS { color: var(--good-text); } .status.WARN { color: var(--ink); } .status.FAIL { color: var(--critical); }
+.status.WARN::before { content: "\26A0  "; color: var(--warning); }
+.status.PASS::before { content: "\2714  "; }
+.status.FAIL::before { content: "\2716  "; }
+details summary { cursor: pointer; color: var(--ink2); font-size: 12.5px; margin: 6px 0; }
+footer { margin-top: 22px; color: var(--ink2); font-size: 12px; line-height: 1.5; }
+a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="viz-root" id="root">
+<header>
+  <div>
+    <h1>Northwind Advisory &middot; Sales Pipeline Dashboard</h1>
+    <div class="sub" id="sub"></div>
+  </div>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Region filter" id="regionSeg"></div>
+    <button class="theme" id="themeBtn" type="button" aria-label="Toggle dark mode">Theme</button>
+  </div>
+</header>
+
+<section class="kpis" id="kpis" aria-label="Key performance indicators"></section>
+
+<section class="grid">
+  <div class="card wide">
+    <h2>This week's insights</h2>
+    <div class="desc">Rule-based statements generated from the metrics (company-wide).</div>
+    <ol class="ins" id="insights"></ol>
+  </div>
+  <div class="card"><h2>Open pipeline by stage</h2><div class="desc">Sum of Amount, open opportunities</div><div class="chart" id="cStage"></div></div>
+  <div class="card"><h2>Stage-to-stage funnel</h2><div class="desc">Opportunities created in the last 12 months reaching each stage</div><div class="chart" id="cFunnel"></div></div>
+  <div class="card"><h2>Win rate trend</h2><div class="desc">Won / (won + lost) by close month, complete months</div><div class="chart" id="cWin"></div></div>
+  <div class="card"><h2>Closed won vs quota</h2><div class="desc">Monthly bookings against Finance quota, complete months</div><div class="chart" id="cAtt"></div></div>
+  <div class="card wide"><h2>Stage ageing</h2><div class="desc">Open deals by days in current stage</div><div class="chart" id="cAge"></div></div>
+  <div class="card wide"><h2>Data-quality exceptions by rule</h2><div class="desc">Validation exceptions this snapshot (BLOCK = quarantined from reporting); filtered by region</div><div class="chart tall" id="cExc"></div></div>
+  <div class="card wide">
+    <h2>Weekly snapshot history &amp; reconciliation</h2>
+    <div class="desc" id="reconLine"></div>
+    <table id="histTable"></table>
+    <details><summary>Table view: validation rules</summary><table id="rulesTable"></table></details>
+  </div>
+</section>
+<footer>
+  Synthetic data for a portfolio project: fictional company, Salesforce-style schema (Account, User, Opportunity,
+  OpportunityHistory, Pursuit__c, Quota). Refreshed weekly by GitHub Actions from the Python + DuckDB pipeline.
+  <span id="gen"></span>
+</footer>
+</div>
+<script>
+const DATA = /*__DATA__*/null;
+const root = document.getElementById("root");
+const css = n => getComputedStyle(root).getPropertyValue(n).trim();
+const fmtM = v => v == null ? "n/a" : (Math.abs(v) >= 1e6 ? "$" + (v / 1e6).toFixed(1) + "M" : "$" + Math.round(v / 1e3) + "K");
+const fmtP = (v, d = 0) => v == null ? "n/a" : (v * 100).toFixed(d) + "%";
+let region = "All";
+
+function baseLayout(extra) {
+  return Object.assign({
+    margin: { l: 56, r: 16, t: 10, b: 40 },
+    paper_bgcolor: css("--surface"), plot_bgcolor: css("--surface"),
+    font: { family: "Segoe UI, system-ui, sans-serif", size: 12, color: css("--ink2") },
+    xaxis: { gridcolor: css("--grid"), linecolor: css("--grid"), zeroline: false },
+    yaxis: { gridcolor: css("--grid"), linecolor: css("--grid"), zeroline: false },
+    hoverlabel: { bgcolor: css("--surface"), bordercolor: css("--grid"), font: { color: css("--ink") } },
+    legend: { orientation: "h", y: 1.12, x: 0, font: { color: css("--ink2") } },
+    showlegend: false,
+  }, extra || {});
+}
+const cfg = { displayModeBar: false, responsive: true };
+
+function tiles(v) {
+  const k = v.kpis, t = DATA.coverage_target;
+  const cov = k.coverage == null ? "" : (k.coverage < t ? `<span class="flag bad">&#9660; below ${t}x target</span>` : `<span class="flag ok">&#9650; meets ${t}x target</span>`);
+  const att = k.attainment_qtd == null ? "" : (k.attainment_qtd < 1 ? `<span class="flag bad">&#9660; below quota</span>` : `<span class="flag ok">&#9650; at/above quota</span>`);
+  const items = [
+    ["Open pipeline", fmtM(k.open_pipeline), `${k.open_deals.toLocaleString()} open deals`],
+    ["Weighted pipeline", fmtM(k.weighted_pipeline), "Amount &times; stage probability"],
+    ["Pipeline coverage", k.coverage == null ? "n/a" : k.coverage.toFixed(1) + "x", `${k.coverage_horizon} &middot; ${cov}`],
+    ["Win rate (12m)", fmtP(k.win_rate_12m, 1), "closed deals, by count"],
+    [`Attainment ${k.quarter}`, fmtP(k.attainment_qtd), `${fmtM(k.closed_won_qtd)} of ${fmtM(k.quota_quarter)} &middot; ${att}`],
+    ["Best-case forecast", fmtP(k.forecast_best_case_pct), `commit ${fmtP(k.forecast_commit_pct)} of quarter quota`],
+    ["Avg deal size (won)", fmtM(k.avg_deal_size_12m), "trailing 12 months"],
+    ["Avg sales cycle", k.avg_cycle_days_12m == null ? "n/a" : Math.round(k.avg_cycle_days_12m) + " days", "won deals, 12m"],
+  ];
+  document.getElementById("kpis").innerHTML = items.map(([a, b, c]) =>
+    `<div class="tile"><div class="lab">${a}</div><div class="val">${b}</div><div class="note">${c}</div></div>`).join("");
+}
+
+function render() {
+  const v = DATA.views[region];
+  tiles(v);
+  const ramp = ["--s1", "--s2", "--s3", "--s4", "--s5"].map(css);
+  // stage bars
+  Plotly.react("cStage", [{
+    type: "bar", x: v.by_stage.stage, y: v.by_stage.amount, marker: { color: ramp },
+    text: v.by_stage.amount.map(fmtM), textposition: "outside", cliponaxis: false,
+    textfont: { color: css("--ink") },
+    customdata: v.by_stage.deals.map((d, i) => [d, v.by_stage.weighted[i]]),
+    hovertemplate: "<b>%{x}</b><br>Pipeline %{y:$,.0f}<br>Deals %{customdata[0]}<br>Weighted %{customdata[1]:$,.0f}<extra></extra>",
+  }], baseLayout({ yaxis: { gridcolor: css("--grid"), tickformat: "$.2s" }, bargap: 0.35 }), cfg);
+  // funnel
+  Plotly.react("cFunnel", [{
+    type: "funnel", y: v.funnel.stage, x: v.funnel.reached, marker: { color: ramp.concat([css("--s6")]) },
+    textinfo: "value+percent initial", textfont: { color: "#ffffff" },
+    connector: { line: { color: css("--grid"), width: 1 }, fillcolor: css("--grid") },
+    customdata: v.funnel.conversion.map(c => c == null ? "-" : (c * 100).toFixed(1) + "%"),
+    hovertemplate: "<b>%{y}</b><br>Reached %{x:,}<br>Conversion from prior stage %{customdata}<extra></extra>",
+  }], baseLayout({ margin: { l: 150, r: 16, t: 10, b: 20 } }), cfg);
+  // win rate trend
+  let winTraces;
+  if (region === "All") {
+    winTraces = DATA.regions.map(r => {
+      const g = DATA.monthly_region[r];
+      return { type: "scatter", mode: "lines", name: r, x: g.month, y: g.win_rate, line: { color: css("--r-" + r), width: 2 },
+               hovertemplate: `<b>${r}</b> %{x}<br>Win rate %{y:.1%}<extra></extra>` };
+    });
+  } else {
+    winTraces = [{ type: "scatter", mode: "lines+markers", name: region, x: v.monthly.month, y: v.monthly.win_rate,
+                   line: { color: css("--r-" + region), width: 2 }, marker: { size: 8, line: { color: css("--surface"), width: 2 } },
+                   hovertemplate: "%{x}<br>Win rate %{y:.1%}<extra></extra>" }];
+  }
+  Plotly.react("cWin", winTraces, baseLayout({ showlegend: region === "All", hovermode: "x unified",
+    yaxis: { gridcolor: css("--grid"), tickformat: ".0%", rangemode: "tozero" } }), cfg);
+  // closed won vs quota
+  Plotly.react("cAtt", [
+    { type: "bar", name: "Closed won", x: v.monthly.month, y: v.monthly.closed_won,
+      marker: { color: region === "All" ? css("--s3") : css("--r-" + region) },
+      customdata: v.monthly.attainment,
+      hovertemplate: "%{x}<br>Closed won %{y:$,.0f}<br>Attainment %{customdata:.0%}<extra></extra>" },
+    { type: "scatter", mode: "lines", name: "Quota", x: v.monthly.month, y: v.monthly.quota,
+      line: { color: css("--ink2"), width: 2, dash: "dot" }, hovertemplate: "%{x}<br>Quota %{y:$,.0f}<extra></extra>" },
+  ], baseLayout({ showlegend: true, bargap: 0.3, yaxis: { gridcolor: css("--grid"), tickformat: "$.2s" } }), cfg);
+  // ageing heatmap
+  Plotly.react("cAge", [{
+    type: "heatmap", x: v.ageing.buckets.map(b => b + " d"), y: v.ageing.stages, z: v.ageing.values,
+    colorscale: [[0, css("--seq0")], [1, css("--seq1")]], xgap: 2, ygap: 2, showscale: false,
+    text: v.ageing.values, texttemplate: "%{text}", hovertemplate: "<b>%{y}</b><br>%{x} in stage<br>%{z} deals<extra></extra>",
+  }], baseLayout({ margin: { l: 150, r: 16, t: 10, b: 40 }, yaxis: { autorange: "reversed" } }), cfg);
+  // exceptions by rule
+  const ex = DATA.exceptions.filter(e => region === "All" || e.region === region);
+  const agg = {};
+  ex.forEach(e => { const k = e.rule_id + " " + e.rule_name; agg[k] = agg[k] || { n: 0, sev: e.severity }; agg[k].n += e.n; });
+  const rows = Object.entries(agg).sort((a, b) => a[1].n - b[1].n);
+  const sevs = ["BLOCK", "WARN"];
+  Plotly.react("cExc", sevs.map(s => {
+    const r = rows.filter(x => x[1].sev === s);
+    return { type: "bar", orientation: "h", name: s === "BLOCK" ? "BLOCK (quarantined)" : "WARN (flagged)",
+             y: r.map(x => x[0]), x: r.map(x => x[1].n), marker: { color: css(s === "BLOCK" ? "--critical" : "--warning") },
+             text: r.map(x => x[1].n), textposition: "outside", cliponaxis: false, textfont: { color: css("--ink") },
+             hovertemplate: "<b>%{y}</b><br>" + s + ": %{x} records<extra></extra>" };
+  }), baseLayout({ showlegend: true, barmode: "stack", margin: { l: 250, r: 30, t: 10, b: 30 },
+                  yaxis: { categoryorder: "array", categoryarray: rows.map(x => x[0]), tickfont: { size: 11 }, dtick: 1 } }), cfg);
+}
+
+function staticParts() {
+  document.getElementById("sub").textContent =
+    `Snapshot ${DATA.snapshot} · weekly Salesforce-style export · ${DATA.rules.length} validation rules`;
+  document.getElementById("insights").innerHTML = DATA.insights.map(i =>
+    `<li><span class="tag">${i.topic}</span>${i.text}</li>`).join("");
+  const r = DATA.recon;
+  document.getElementById("reconLine").innerHTML =
+    `Reconciliation (latest): bridge <span class="status ${r.bridge.status}">${r.bridge.status}</span> &middot; ` +
+    `quota tie-out <span class="status ${r.quota.status}">${r.quota.status}</span> &middot; ` +
+    `row counts <span class="status ${r.rows.status}">${r.rows.status}</span>. ${r.bridge.detail}`;
+  const h = DATA.history;
+  document.getElementById("histTable").innerHTML =
+    "<thead><tr><th>Snapshot</th><th class='num'>Open pipeline</th><th class='num'>Weighted</th><th class='num'>Coverage</th>" +
+    "<th class='num'>Win rate 12m</th><th class='num'>Attainment QTD</th><th class='num'>New pipeline 7d</th>" +
+    "<th class='num'>Exceptions (BLOCK/WARN)</th><th>Recon</th></tr></thead><tbody>" +
+    h.map(x => `<tr><td>${x.snapshot}</td><td class='num'>${fmtM(x.open_pipeline)}</td><td class='num'>${fmtM(x.weighted_pipeline)}</td>` +
+      `<td class='num'>${x.coverage == null ? "n/a" : x.coverage.toFixed(2) + "x"}</td><td class='num'>${fmtP(x.win_rate_12m, 1)}</td>` +
+      `<td class='num'>${fmtP(x.attainment_qtd, 1)}</td><td class='num'>${fmtM(x.new_pipeline_7d)}</td>` +
+      `<td class='num'>${x.block_exceptions} / ${x.warn_exceptions}</td><td><span class="status ${x.recon_status}">${x.recon_status}</span></td></tr>`).join("") +
+    "</tbody>";
+  document.getElementById("rulesTable").innerHTML =
+    "<thead><tr><th>Rule</th><th>Name</th><th>Severity</th><th>Description</th><th class='num'>Exceptions</th></tr></thead><tbody>" +
+    DATA.rules.map(x => `<tr><td>${x.rule_id}</td><td>${x.rule_name}</td><td>${x.severity}</td><td>${x.description}</td><td class='num'>${x.exceptions}</td></tr>`).join("") +
+    "</tbody>";
+  const seg = document.getElementById("regionSeg");
+  seg.innerHTML = ["All"].concat(DATA.regions).map(r =>
+    `<button type="button" data-r="${r}" aria-pressed="${r === region}">${r === "All" ? "All regions" : r}</button>`).join("");
+  seg.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    region = b.dataset.r;
+    seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x.dataset.r === region));
+    render();
+  }));
+}
+document.getElementById("themeBtn").addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme") ||
+    (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+  render();
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+staticParts();
+render();
+</script>
+</body>
+</html>
