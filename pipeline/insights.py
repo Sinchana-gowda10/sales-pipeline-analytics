@@ -49,7 +49,8 @@ def generate(m: dict, bridge: pd.DataFrame | None, val_summary: pd.DataFrame, ma
         below = reg[reg.coverage < COVERAGE_TARGET]
         txt = (f"Pipeline coverage in {lo.region} is {lo.coverage:.1f}x of remaining quota for {k['coverage_horizon']} "
                f"(target {COVERAGE_TARGET:.0f}x)")
-        txt += (f"; {len(below)} of {len(reg)} regions are below target." if len(below) > 1
+        txt += (f"; all {len(reg)} regions are below target." if len(below) == len(reg) and len(reg) > 1
+                else f"; {len(below)} of {len(reg)} regions are below target." if len(below) > 1
                 else ("; it is the only region below target." if len(below) == 1 else "; all regions meet target."))
         out.append(dict(topic="Coverage", severity="risk" if lo.coverage < COVERAGE_TARGET else "info", text=txt))
 
