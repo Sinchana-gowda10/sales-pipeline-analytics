@@ -1,0 +1,35 @@
+To: sales-leadership@northwind.example
+From: sales-analytics@northwind.example
+Subject: Weekly Sales Pipeline Report - snapshot 2026-12-14
+
+Hi all,
+
+Please find this week's sales pipeline pack for Northwind Advisory (snapshot 2026-12-14).
+
+Headline KPIs
+  - Open pipeline: $46.0M (904 deals); weighted $17.9M
+  - Coverage Dec 2026-Feb 2027: 2.6x (target 3x)
+  - 2026Q4 attainment: 86% ($13.0M of $15.2M); best-case forecast 117%
+  - Win rate (trailing 12m): 22%; average deal $51K; average cycle 106 days
+
+Insights
+  1. Open pipeline fell 0.5% week over week to $46.0M: $4.9M new, $1.7M won and $3.5M lost.
+  2. Pipeline coverage in EMEA is 2.1x of remaining quota for Dec 2026-Feb 2027 (target 3x); 3 of 4 regions are below target.
+  3. 2026Q4 closed won is $13.0M, 86% of the quarter's quota; commit forecast reaches 94% and best case 117%. APAC leads at 136%, EMEA trails at 56%.
+  4. Win rate over the last 13 weeks is 22% vs 22% in the prior 13 weeks (-0.4 pts); trailing-12-month win rate is 22%.
+  5. 10 open deals worth $394K have had no activity for more than 60 days and should be reviewed or closed out.
+  6. 41 deals ($1.8M) pushed their close date out this week; the largest share sits with Clara Park ($242K).
+  7. Validation raised 188 blocking and 641 warning exceptions; the most frequent warning is OPP_PROBABILITY_MATCHES_STAGE (133 records).
+
+Data checks: reconciliation status WARN. Record owners have been listed in the exceptions file;
+please action items assigned to your team before Thursday's forecast call.
+
+Attachments
+  - Executive_Summary_2026-12-14.pdf
+  - Sales_Pipeline_Report_2026-12-14.xlsx
+  - exceptions_2026-12-14.xlsx
+
+Regards,
+Sales Analytics & Insights
+
+(Automatically generated draft - review before sending. Synthetic data.)

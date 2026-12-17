@@ -1,0 +1,6 @@
+run_started_utc,snapshot,rows_in,rows_out,rules_total,rules_passed,rules_failed,block_exceptions,warn_exceptions,exceptions_total,bridge_status,quota_status,rowcount_status,reconciliation_status,excel_mode,duration_seconds,git_commit
+2026-12-17T05:53:05Z,2026-11-23,54160,53288,25,0,25,203,610,813,N/A,WARN,PASS,WARN,openpyxl,9.67,f14afaa
+2026-12-17T05:53:15Z,2026-11-30,54709,53835,25,0,25,203,680,883,PASS,WARN,PASS,WARN,openpyxl,10.91,f14afaa
+2026-12-17T05:53:26Z,2026-12-07,55236,54382,25,0,25,200,670,870,PASS,WARN,PASS,WARN,openpyxl,10.63,f14afaa
+2026-12-17T05:53:37Z,2026-12-14,55793,54989,25,1,24,188,641,829,PASS,WARN,PASS,WARN,openpyxl,11.25,f14afaa
+2026-12-17T05:53:50Z,2026-12-14,55793,54989,25,1,24,188,641,829,PASS,WARN,PASS,WARN,openpyxl,17.33,f14afaa
