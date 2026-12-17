@@ -12,7 +12,7 @@ firm, **Northwind Advisory**. It then:
 
 The whole refresh runs with one command, or every Monday on GitHub Actions.
 
-**Live dashboard:** https://sinchana-gowda10.github.io/sales-pipeline-analytics/
+**Live dashboard:** https://sinchana-gowda10.github.io/sales-pipeline-analytics/ _(Pages is enabled with source = GitHub Actions; the site goes live on the first run of the weekly-refresh workflow, see REPORT.md)_
 **Tableau Public dashboard:** _link to be added after publishing. See [TABLEAU_GUIDE.md](TABLEAU_GUIDE.md)._
 **Sample outputs:** [samples/](samples/) (Excel report, PDF summary, exceptions file, e-mail draft)
 
