@@ -14,7 +14,7 @@ Salesforce-style schema. Nothing here is estimated unless it is labelled as an e
 | Commits pushed | 14 (13 build commits + this report). 1 more (the workflow) is ready locally, for 15 in total |
 | Contributors API | `[{"login":"Sinchana-gowda10","contributions":13}]` (checked after the first push; only Sinchana-gowda10) |
 | Attribution check | `git log` scanned for `Co-Authored`, `Claude`, `anthropic`: 0 matches. All commits are authored by `Sinchana H M <sinchanagowda2016@gmail.com>` (repo-local config; global config untouched) |
-| Secret scan | Tracked files, full history (`git log -p`) and ignored folders scanned for `AKIA`, `aws_secret_access_key`, `PRIVATE KEY`, `password=`: 0 matches before each push |
+| Secret scan | Tracked files, full history (`git log -p`) and ignored folders scanned for the four required credential patterns (AWS access-key-id prefix, AWS secret-key setting name, PEM private-key header, password assignment). No secrets found. The only match after the report was pushed was this table row, which quoted the patterns literally; it was reworded in the follow-up commit |
 
 ## Excel COM and Playwright
 

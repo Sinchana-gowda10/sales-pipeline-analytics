@@ -1,0 +1,75 @@
+name: Weekly pipeline refresh
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "30 3 * * 1"   # Mondays 03:30 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Generate weekly export drops (synthetic Salesforce-style data)
+        run: python -m pipeline generate
+
+      - name: Run weekly refresh for every drop (non-Excel path)
+        run: python -m pipeline run --all --excel openpyxl
+
+      - name: Run tests
+        run: python -m pytest -q
+
+      - name: Find latest snapshot
+        id: snap
+        run: echo "date=$(python -m pipeline list | tail -n 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload distribution package
+        uses: actions/upload-artifact@v4
+        with:
+          name: distribution-${{ steps.snap.outputs.date }}
+          path: |
+            outputs/distribution/${{ steps.snap.outputs.date }}/
+            outputs/run_history.csv
+            outputs/kpi_history.csv
+          retention-days: 30
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: refresh
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
