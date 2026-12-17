@@ -37,16 +37,21 @@ def pipeline_bridge(prior: Model | None, current: Model, prior_raw_ids: set | No
     pipeline computed independently from the current model; the difference must be 0.
     Slipped / pulled-in deals stay in the pipeline, so they are shown as memo lines.
     """
-    cur = current.fact.set_index("opportunity_id")
-    cur_open_total = float(cur.loc[cur.status == "Open", "amount"].sum())
+    cur_all = current.fact.set_index("opportunity_id")
+    # independent closing total from every model row; classification uses one row per Id,
+    # so a duplicated or otherwise unexplained model row shows up as a non-zero difference
+    cur_open_total = float(cur_all.loc[cur_all.status == "Open", "amount"].sum())
+    cur = cur_all[~cur_all.index.duplicated()]
     if prior is None:
         bridge = pd.DataFrame([dict(line="Actual closing pipeline", count=int((cur.status == "Open").sum()),
                                     amount=cur_open_total)])
         return bridge, pd.DataFrame(), dict(status="N/A", detail="No prior snapshot available", difference=None)
 
     pri = prior.fact.set_index("opportunity_id")
+    pri = pri[~pri.index.duplicated()]
     pri_open = pri[pri.status == "Open"]
     cur_open = cur[cur.status == "Open"]
+    n_cur_open_rows = int((cur_all.status == "Open").sum())
     ids = pri_open.index.union(cur_open.index)
     rows = []
     for oid in ids:
@@ -92,7 +97,7 @@ def pipeline_bridge(prior: Model | None, current: Model, prior_raw_ids: set | No
     expected = opening + sum(l["amount"] for l in lines[1:])
     diff = round(cur_open_total - expected, 2)
     lines += [dict(line="Expected closing pipeline", count=None, amount=expected),
-              dict(line="Actual closing pipeline", count=len(cur_open), amount=cur_open_total),
+              dict(line="Actual closing pipeline", count=n_cur_open_rows, amount=cur_open_total),
               dict(line="Difference", count=None, amount=diff)]
     s = detail[detail.slipped]
     pi = detail[detail.pulled_in]

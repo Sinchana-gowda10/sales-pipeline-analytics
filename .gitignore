@@ -10,6 +10,4 @@ node_modules/
 .pytest_cache/
 data/raw/
 outputs/
-site/data/
-site/assets/plotly.min.js
-site/index.html
+site/
