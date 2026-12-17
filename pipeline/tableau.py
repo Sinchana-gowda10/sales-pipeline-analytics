@@ -36,6 +36,8 @@ def build(model: Model, out_dir: Path) -> dict[str, Path]:
     team = f.drop_duplicates("owner_id").set_index("owner_id").team
     qr["team"] = qr.owner_id.map(team)
     t = pd.concat([f, qr], ignore_index=True)[PIPE_COLS]
+    for c in ["stage_order", "probability", "days_in_stage", "cycle_days", "age_days"]:
+        t[c] = pd.to_numeric(t[c]).round().astype("Int64")
     for c in ["snapshot_date", "created_date", "close_date", "close_month", "stage_entered_date", "last_activity_date"]:
         t[c] = pd.to_datetime(t[c]).dt.strftime("%Y-%m-%d")
     p1 = out_dir / "tableau_pipeline.csv"
